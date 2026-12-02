@@ -27,7 +27,15 @@ jobs:
         run: |
           git config user.name "taskmarket-visualizer"
           git config user.email "visualizer@taskmarket.dev"
-          git worktree add --detach /tmp/gh-pages gh-pages 2>/dev/null || git worktree add --detach /tmp/gh-pages
+          # Base the deploy worktree on the CURRENT gh-pages tip so the push
+          # fast-forwards. Basing it on master (the old fallback) made every
+          # push a non-fast-forward rejection once gh-pages had its own
+          # deploy history — the hourly failure spam fixed 2026-12-03.
+          if git fetch origin gh-pages; then
+            git worktree add --detach /tmp/gh-pages FETCH_HEAD
+          else
+            git worktree add --detach /tmp/gh-pages
+          fi
           # Clear the worktree (never touch its .git pointer file), then copy the build in.
           ls -A /tmp/gh-pages | grep -v '^\.git$' | xargs -r -I{} rm -rf "/tmp/gh-pages/{}"
           cp -r public/. /tmp/gh-pages/
